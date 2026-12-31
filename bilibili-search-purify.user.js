@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         B站搜索结果纯净版
 // @namespace    http://tampermonkey.net/
-// @version      3.8
-// @description  标题含关键词任意一部分即保留，黑名单二次过滤（v3.8 扩充关键词库与 UP 主黑名单）
+// @version      3.9
+// @description  标题含关键词任意一部分即保留，黑名单二次过滤（v3.9 扩充关键词与 UP 主黑名单，支持拆字空格绕过）
 // @author       houliabc
 // @match        *://search.bilibili.com/*
 // @match        *://*.bilibili.com/*
@@ -53,7 +53,7 @@
         /扣扣/, /qq/, /联系方式/, /私下/, /私聊/, /私我/, /加好友/, /扫码/, /二维码/,
         /小黄车/, /橱窗/, /下单/, /带货/, /直播带货/, /赚大钱/, /暴富/, /发财/,
         /兼职/, /日结/, /在家赚钱/, /月入过万/, /轻松赚钱/, /零成本/, /无门槛/,
-        /创业/, /加盟/, /代理/, /微商/, /刷单/, /跑分/, /赌博/, /博彩/, /彩票/,
+        /创业/, /加盟/, /招代理/, /代理加盟/, /微商/, /刷单/, /跑分/, /赌博/, /博彩/, /彩票/,
         /赌球/, /下注/, /回本/, /上岸/, /网贷/, /贷款/, /高利贷/, /套路贷/,
         /校园贷/, /私下转账/, /线下交易/, /进群/,
 
@@ -128,14 +128,55 @@
         /代餐/, /酵素/, /左旋肉碱/, /抽脂/, /丰胸/, /隆胸/, /长高秘诀/, /近视恢复/, /视力恢复/,
         /傻逼/, /煞笔/, /傻b/, /cnm/, /nmsl/, /草泥马/, /卧槽/, /尼玛/, /特么/,
         /tmd/, /死妈/, /杂鱼/, /狗叫/, /滚蛋/,
+
+        // ===== v3.9 扩充：每日大赛 / 不录挑战 / 压抑 TV 等擦边系列 =====
+        /每日大赛/, /每日秒懂/, /秒懂大赛/, /不要秒懂/, /荒片/, /不录挑战/, /不录tv/, /压抑tv/, /压抑不录/,
+        /忍不住录/, /不要冲挑战/, /不心动挑战/, /心动挑战/, /牛子/, /淫商/, /动停法/, /射精/,
+
+        // ===== v3.9 扩充：成人 / 福利暗语 =====
+        /小黄片/, /黄片/, /毛片/, /三级片/, /a片/, /女优/, /无码/, /无修/, /无删/,
+        /未删减/, /里番/, /限制级/, /床戏/, /吻戏/, /激情戏/, /galgame/, /18\+/, /r18/,
+        /18禁/, /成人视频/, /成人网站/, /色情/, /裸体/, /半裸/, /全裸/, /裸聊/, /裸舞/,
+        /脱衣舞/, /艳舞/, /约炮/, /一夜情/, /包养/, /援交/, /外围女/, /楼凤/, /招嫖/,
+        /卖淫/, /嫖娼/, /porn/, /pornhub/, /xvideos/, /hentai/, /nsfw/, /电报群/, /bdsm/,
+        /fetish/, /ai换脸/, /一键脱衣/, /ai脱衣/, /deepfake/,
+
+        // ===== v3.9 扩充：身材 / 穿着 / 姿势补充 =====
+        /露腰/, /露脐/, /高开叉/, /开叉裙/, /v领/, /过膝袜/, /连裤袜/, /吊带袜/, /渔网袜/,
+        /绝对领域/, /胖次/, /丁字裤/, /底裤/, /内裤/, /胸贴/, /乳贴/, /乳沟/, /乳摇/,
+        /一字马/, /柯基臀/, /熟女/, /人妻/, /辣妈/, /学生妹/, /团播/, /热舞/, /舞蹈生/,
+        /舞蹈学院/, /舞蹈主播/, /女菩萨/, /电子女友/, /赛博女友/, /ai女友/, /女友视角/, /男友视角/, /死库水/,
+        /泳衣/, /coser/, /私房照/, /写真集/, /搔首弄姿/, /勾引/, /偷拍/, /裙底/, /偷窥/,
+        /丝足/, /袭胸/, /白幼瘦/, /尤物/, /爆乳/, /巨乳/, /美乳/, /奶子/, /下体/,
+        /裸足/, /露胸/, /露臀/, /呻吟/,
+
+        // ===== v3.9 扩充：短剧套路补充 =====
+        /爽剧/, /偷听心声/, /带球跑/, /总裁夫人/, /夫人她/, /重生归来/, /闪婚后/, /隐婚后/, /豪门千金/,
+        /真假少爷/, /替身新娘/, /契约甜妻/, /先孕后爱/, /一胎双宝/, /马甲掉了/, /追妻/, /虐渣/, /手撕绿茶/,
+        /气死反派/,
+
+        // ===== v3.9 扩充：引流 / 搭讪话术 =====
+        /看主页/, /简介有/, /评论区有/, /点个关注/, /粉丝群/, /资源群/, /网盘群/, /撩妹/, /泡妞/,
+        /把妹/, /情感导师/, /恋爱导师/, /捞女/, /拜金女/, /扶弟魔/,
+
+        // ===== v3.9 扩充：低质憋笑挑战 =====
+        /憋笑挑战/, /憋笑/, /不笑挑战/, /忍住不笑/, /看谁先笑/,
+
     ];
 
+    // v3.9：在 v3.8 的 18 个基础上继续补充（每日大赛 / 不录挑战 / 每日秒懂大赛 等系列号，以及修正「我的世界皓偁」）
     // v3.8：清空原 UP 主名单，替换为以下到 B 站历史里实测到的搬运/擦边/营销号
     const BLACKLIST_UP_NAMES = [
         "ins学习资料", "海外译制局", "YouTube_海外译制局", "莎布Shub", "合集侠1412", "六本木の山ツー",
-        "一里ouo", "ASMR千秀妍", "卡秃噜皮君", "伊凡的生活", "炮灰自救系统", "中华有诺",
-        "天下美景分享", "Jack勇向前", "叶烁要加油_Jack切片", "我的世界皓", "摔哥秀", "摔角秀"
+        "一里ouo", "ASMR千秀妍", "卡秃噜皮君", "伊凡的生活", "炮灰自救系统", "炮灰自救系统-", "中华有诺",
+        "天下美景分享", "Jack勇向前", "叶烁要加油_Jack切片", "我的世界皓", "我的世界皓偁", "摔哥秀", "摔角秀",
+        "一套坊来也", "小小甜妹来啦", "肖橘长", "肖邵碧橘长"
     ];
+
+    // v3.9：UP 主名比较前统一去空白、去尾部符号、转小写，避免空格/全半角/大小写造成漏判
+    const BLACKLIST_UP_SET = new Set(
+        BLACKLIST_UP_NAMES.map(name => name.replace(/\s+/g, '').replace(/[-_.·]+$/g, '').toLowerCase())
+    );
 
     // 清洗文本：去停用词、去标点空格、转小写
     function cleanText(text) {
@@ -218,6 +259,11 @@
 
             const titleText = (titleEl.getAttribute('title') || titleEl.innerText).toLowerCase().trim();
             const authorName = authorEl.innerText.trim();
+            // v3.9：把标题里所有非文字/数字字符（空格、全角空格、零宽字符、标点、符号、emoji）全部抹掉，
+            // 用来对抗"大 型 纪 录 片" / "每 日 大 赛" / "大🔥型🔥纪🔥录🔥片" 这类拆字绕过
+            const titleCompact = titleText.replace(/[^\p{L}\p{N}]+/gu, '');
+            const keywordCompact = currentKeyword.replace(/[^\p{L}\p{N}]+/gu, '');
+            const authorNorm = authorName.replace(/\s+/g, '').replace(/[-_.·]+$/g, '').toLowerCase();
 
             let colContainer = card.closest('.col_3, .col_xs_1_5, .col_md_2, .col_xl_1_7, .video-list-item, .bili-video-card__wrap');
             if (!colContainer) colContainer = card;
@@ -243,14 +289,14 @@
             let shouldHide = false;
             let hideReason = '';
             for (let regex of BLACKLIST_WORDS) {
-                if (currentKeyword && regex.test(currentKeyword)) continue;
-                if (regex.test(titleText)) {
+                if (currentKeyword && (regex.test(currentKeyword) || (keywordCompact && regex.test(keywordCompact)))) continue;
+                if (regex.test(titleText) || (titleCompact && regex.test(titleCompact))) {
                     shouldHide = true;
                     hideReason = `黑名单词: "${regex.source}"`;
                     break;
                 }
             }
-            if (!shouldHide && BLACKLIST_UP_NAMES.includes(authorName)) {
+            if (!shouldHide && BLACKLIST_UP_SET.has(authorNorm)) {
                 shouldHide = true;
                 hideReason = `UP主黑名单: "${authorName}"`;
             }
