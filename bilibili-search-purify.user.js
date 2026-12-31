@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         B站搜索结果纯净版
 // @namespace    http://tampermonkey.net/
-// @version      3.10
-// @description  标题含关键词任意一部分即保留，黑名单二次过滤（v3.10 新增新番/番剧/动漫屏蔽，扩充关键词与 UP 主黑名单，支持拆字空格绕过）
+// @version      3.11
+// @description  标题含关键词任意一部分即保留，黑名单二次过滤（v3.11 强制屏蔽大型纪录片，保留正常纪录片）
 // @author       houliabc
 // @match        *://search.bilibili.com/*
 // @match        *://*.bilibili.com/*
@@ -38,8 +38,8 @@
         /笑死人/, /大型社死/, /社会性死亡/, /离谱到家/, /天花板级/, /必看/, /必知/,
         /不看后悔/, /错过后悔/, /出大事了/, /轰动全国/, /99%的人不知道/,
 
-        /少爷梦/, /大型纪录片/, /不要笑/, /人类早期/, /珍贵影像/, /补档/, /防失联/,
-        /某音/, /某手/, /纯爱战士/, /牛头人/, /大型纪录片之/, /传奇/, /注意看/,
+        /少爷梦/, /不要笑/, /人类早期/, /珍贵影像/, /补档/, /防失联/,
+        /某音/, /某手/, /纯爱战士/, /牛头人/, /传奇/, /注意看/,
         /这个男人叫小帅/, /这个女人叫小美/, /佛波勒/, /退退退/, /挖呀挖/,
         /听我说谢谢你/, /奥利给/, /双击666/, /老铁/, /集美/, /咱就是说/, /一整个/,
         /尊嘟假嘟/, /泰裤辣/, /耶斯莫拉/, /我太难了/, /emo/, /摆烂/, /躺平/,
@@ -168,6 +168,13 @@
 
     ];
 
+    // v3.11：强制黑名单——即使用户搜索词本身命中也不豁免；
+    // 只匹配带「大型」前缀的玩梗纪录片和「纪录片/纪实 + 持续为你播出」播报模板，不匹配普通「纪录片」
+    const ALWAYS_BLOCK_WORDS = [
+        /大型(?:传奇|傳奇)?[纪紀][录錄]片/,
+        /(?:纪录片|纪实).*持续为[你您]播[出报]/,
+    ];
+
     // v3.9：在 v3.8 的 18 个基础上继续补充（每日大赛 / 不录挑战 / 每日秒懂大赛 等系列号，以及修正「我的世界皓偁」）
     // v3.8：清空原 UP 主名单，替换为以下到 B 站历史里实测到的搬运/擦边/营销号
     const BLACKLIST_UP_NAMES = [
@@ -252,6 +259,7 @@
         if (videoCards.length === 0) return;
 
         let visibleCount = 0;
+        let alwaysBlockedCount = 0;
 
         videoCards.forEach((card) => {
             const titleEl = card.querySelector('.bili-video-card__info--tit') ||
@@ -292,12 +300,23 @@
             // ========== 黑名单过滤 ==========
             let shouldHide = false;
             let hideReason = '';
-            for (let regex of BLACKLIST_WORDS) {
-                if (currentKeyword && (regex.test(currentKeyword) || (keywordCompact && regex.test(keywordCompact)))) continue;
+            // v3.11：强制规则优先，不受搜索关键词豁免影响
+            for (let regex of ALWAYS_BLOCK_WORDS) {
                 if (regex.test(titleText) || (titleCompact && regex.test(titleCompact))) {
                     shouldHide = true;
-                    hideReason = `黑名单词: "${regex.source}"`;
+                    hideReason = `强制黑名单: "${regex.source}"`;
+                    alwaysBlockedCount++;
                     break;
+                }
+            }
+            if (!shouldHide) {
+                for (let regex of BLACKLIST_WORDS) {
+                    if (currentKeyword && (regex.test(currentKeyword) || (keywordCompact && regex.test(keywordCompact)))) continue;
+                    if (regex.test(titleText) || (titleCompact && regex.test(titleCompact))) {
+                        shouldHide = true;
+                        hideReason = `黑名单词: "${regex.source}"`;
+                        break;
+                    }
                 }
             }
             if (!shouldHide && BLACKLIST_UP_SET.has(authorNorm)) {
@@ -314,7 +333,8 @@
         });
 
         // 白屏兜底
-        if (AUTO_RELIEVE_WHITE_SCREEN && visibleCount === 0 && videoCards.length > 0) {
+        // v3.11：若全部被强制黑名单拦下，不再走白屏兜底把垃圾放出来
+        if (AUTO_RELIEVE_WHITE_SCREEN && visibleCount === 0 && alwaysBlockedCount === 0 && videoCards.length > 0) {
             console.warn('[B站纯净版] ⚠️ 所有结果均被屏蔽，已自动放宽匹配规则，避免白屏');
             videoCards.forEach(card => {
                 const container = card.closest('.col_3, .col_xs_1_5, .col_md_2, .col_xl_1_7, .video-list-item, .bili-video-card__wrap') || card;
