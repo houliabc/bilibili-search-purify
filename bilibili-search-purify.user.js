@@ -1,13 +1,18 @@
 // ==UserScript==
-// @name         B站搜索结果纯净版
-// @namespace    http://tampermonkey.net/
-// @version      3.11
-// @description  标题含关键词任意一部分即保留，黑名单二次过滤（v3.11 强制屏蔽大型纪录片，保留正常纪录片）
+// @name         B站搜索结果纯净版（强相关+去擦边）
+// @namespace    https://github.com/houliabc/bilibili-search-purify
+// @version      3.12
+// @description  强制B站搜索结果只显示与关键词相关的视频。彻底屏蔽低俗、擦边、标题党、无关推荐；v3.11 强制屏蔽大型纪录片且保留正常纪录片，并支持拆字空格绕过；v3.12 短英文词只按整词匹配（不再误杀 Fundamentals/interview/demo/Dijkstra 等），修复卡片隐藏后留下空位
 // @author       houliabc
+// @license      MIT
 // @match        *://search.bilibili.com/*
 // @match        *://*.bilibili.com/*
 // @icon         https://www.bilibili.com/favicon.ico
+// @supportURL   https://github.com/houliabc/bilibili-search-purify/issues
+// @homepage     https://github.com/houliabc/bilibili-search-purify
 // @grant        none
+// @downloadURL https://update.greasyfork.org/scripts/587793/B%E7%AB%99%E6%90%9C%E7%B4%A2%E7%BB%93%E6%9E%9C%E7%BA%AF%E5%87%80%E7%89%88%EF%BC%88%E5%BC%BA%E7%9B%B8%E5%85%B3%2B%E5%8E%BB%E6%93%A6%E8%BE%B9%EF%BC%89.user.js
+// @updateURL https://update.greasyfork.org/scripts/587793/B%E7%AB%99%E6%90%9C%E7%B4%A2%E7%BB%93%E6%9E%9C%E7%BA%AF%E5%87%80%E7%89%88%EF%BC%88%E5%BC%BA%E7%9B%B8%E5%85%B3%2B%E5%8E%BB%E6%93%A6%E8%BE%B9%EF%BC%89.meta.js
 // ==/UserScript==
 
 (function() {
@@ -15,6 +20,11 @@
 
     const STRICT_MATCH_MODE = true;
     const AUTO_RELIEVE_WHITE_SCREEN = true;
+
+    // v3.12：2~4 个字母的短英文词（nt / sb / fw / emo / jk / qq / vx ...）以前是裸正则，
+    // 会当成子串乱杀正常英文标题：nt 命中 Fundamentals、interview、frontend，emo 命中 demo，
+    // jk 命中 Dijkstra，sb 命中 USB……这里统一要求「前后不能紧挨英文字母」，只过滤独立出现的词。
+    const ASCII_WORD = (w) => new RegExp(`(?<![a-z])${w}(?![a-z])`);
 
     // 停用词：匹配前统一剔除，避免助词打断匹配
     const STOP_WORDS_REGEX = /的|了|也|都|是|在|与|和|或|并|而|及|以及|怎么|如何|为什么|什么|居然|竟然|原来是|居然是|啊|呀|吧|呢|吗/g;
@@ -30,7 +40,7 @@
         /震惊/, /颠覆认知/, /离谱/, /天花板/, /破防/, /绝绝子/, /封神/, /吓尿/, /看呆/,
         /看傻/, /千万不要/, /删前速看/, /全网最/, /史诗级/, /吊打/, /秒杀/, /惊呆/,
         /泪目/, /毁三观/, /避雷/, /这谁顶得住/, /这你受得了吗/, /谁能拒绝/, /谁懂啊/,
-        /家人们/, /血压/, /炸了/, /疯了/, /绝了/, /yyds/, /救命/, /震碎三观/,
+        /家人们/, /血压/, /炸了/, /疯了/, /绝了/, ASCII_WORD('yyds'), /救命/, /震碎三观/,
         /大开眼界/, /万万没想到/, /你敢信/, /破大防/, /蚌埠住了/, /无语死了/,
         /杀疯了/, /卷疯了/, /赢麻了/, /输麻了/, /神级/, /顶级/, /碾压/, /史上最强/,
         /全网第一/, /世界顶级/, /刷新认知/, /不敢相信/, /难以置信/, /突发/, /紧急/,
@@ -42,15 +52,15 @@
         /某音/, /某手/, /纯爱战士/, /牛头人/, /传奇/, /注意看/,
         /这个男人叫小帅/, /这个女人叫小美/, /佛波勒/, /退退退/, /挖呀挖/,
         /听我说谢谢你/, /奥利给/, /双击666/, /老铁/, /集美/, /咱就是说/, /一整个/,
-        /尊嘟假嘟/, /泰裤辣/, /耶斯莫拉/, /我太难了/, /emo/, /摆烂/, /躺平/,
+        /尊嘟假嘟/, /泰裤辣/, /耶斯莫拉/, /我太难了/, ASCII_WORD('emo'), /摆烂/, /躺平/,
         /打工人/, /搬砖/, /摸鱼/, /划水/, /没毛病/, /干就完了/,
 
         /脑残/, /智障/, /废物/, /垃圾/, /人渣/, /败类/, /杂种/, /狗东西/, /王八蛋/,
-        /兔崽子/, /贱人/, /去死/, /该死/, /菜鸡/, /辣鸡/, /弱鸡/, /fw/, /nt/, /sb/,
+        /兔崽子/, /贱人/, /去死/, /该死/, /菜鸡/, /辣鸡/, /弱鸡/, ASCII_WORD('fw'), ASCII_WORD('nt'), ASCII_WORD('ntr'), ASCII_WORD('sb'),
         /屌丝/, /网暴/, /人肉搜索/,
 
-        /免费送/, /点赞领/, /关注领/, /评论领/, /私信领/, /加微信/, /加v/, /vx/,
-        /扣扣/, /qq/, /联系方式/, /私下/, /私聊/, /私我/, /加好友/, /扫码/, /二维码/,
+        /免费送/, /点赞领/, /关注领/, /评论领/, /私信领/, /加微信/, /加v/, ASCII_WORD('vx'),
+        /扣扣/, ASCII_WORD('qq'), /联系方式/, /私下/, /私聊/, /私我/, /加好友/, /扫码/, /二维码/,
         /小黄车/, /橱窗/, /下单/, /带货/, /直播带货/, /赚大钱/, /暴富/, /发财/,
         /兼职/, /日结/, /在家赚钱/, /月入过万/, /轻松赚钱/, /零成本/, /无门槛/,
         /创业/, /加盟/, /招代理/, /代理加盟/, /微商/, /刷单/, /跑分/, /赌博/, /博彩/, /彩票/,
@@ -89,12 +99,12 @@
         /美女/, /大美女/, /小姐姐/, /小妹妹/, /妹子/, /萌妹/, /甜妹/, /辣妹/, /御姐/,
         /女神/, /女大学生/, /高校女神/, /校园女神/, /校花/, /班花/, /空姐/, /女主播/, /女网红/,
         /网红脸/, /颜值/, /高颜值/, /神仙颜值/, /清纯/, /初恋脸/, /初恋感/, /氛围感/, /元气少女/,
-        /少女感/, /jk/, /jk制服/, /cosplay/, /漫展/, /女朋友视角/, /男朋友视角/, /老婆视角/, /第一视角/,
+        /少女感/, ASCII_WORD('jk'), /jk制服/, /cosplay/, /漫展/, /女朋友视角/, /男朋友视角/, /老婆视角/, /第一视角/,
 
         // ===== v3.8 扩充：身材 / 穿着 =====
         /身材/, /好身材/, /身材管理/, /这身材/, /这腿/, /腿精/, /美腿/, /细腰/, /蚂蚁腰/,
         /小蛮腰/, /a4腰/, /马甲线/, /蜜桃臀/, /翘臀/, /锁骨/, /直角肩/, /天鹅颈/, /穿搭/,
-        /ootd/, /每日穿搭/, /显身材/, /显腿长/, /紧身/, /包臀/, /短裙/, /超短裙/, /热裤/,
+        ASCII_WORD('ootd'), /每日穿搭/, /显身材/, /显腿长/, /紧身/, /包臀/, /短裙/, /超短裙/, /热裤/,
         /吊带/, /小吊带/, /抹胸/, /露肩/, /露背/, /一字肩/, /低胸/, /深v/, /浴巾/,
         /湿身/, /若隐若现/, /微胖/, /纯欲/, /又纯又欲/, /妩媚/, /勾人/,
 
@@ -105,13 +115,13 @@
         /搭讪/, /相亲/, /恋爱脑/, /前任/, /整容/, /医美/,
 
         // ===== v3.8 扩充：英文关键词 =====
-        /hot girl/, /hotgirl/, /sexy/, /bikini/, /lingerie/, /try on haul/, /haul/, /grwm/, /tiktok/,
+        /hot girl/, /hotgirl/, ASCII_WORD('sexy'), /bikini/, /lingerie/, /try on haul/, ASCII_WORD('haul'), ASCII_WORD('grwm'), /tiktok/,
         /instagram/, /onlyfans/, /gym girl/, /fit girl/, /dance cover/, /fancam/, /直拍/,
 
         // ===== v3.8 新增：标题党 / 引流 / 迷信养生 / 低俗辱骂 =====
         /细思极恐/, /恐怖如斯/, /前方高能/, /非战斗人员/, /请勿模仿/, /答应我/, /建议收藏/, /一键三连/, /点赞投币/,
         /看到最后/, /不允许还有人/, /不会还有人/, /听我一句劝/, /血泪教训/, /挑战全网/, /全网呼叫/, /我不允许/, /都给我看/,
-        /鸡你太美/, /小黑子/, /ikun/, /坤坤/, /恐龙抗狼/, /公主请/, /哈基米/, /曼波/, /已老实/,
+        /鸡你太美/, /小黑子/, ASCII_WORD('ikun'), /坤坤/, /恐龙抗狼/, /公主请/, /哈基米/, /曼波/, /已老实/,
         /偷感/, /班味/, /显眼包/, /发疯文学/, /废话文学/, /命运的齿轮/, /卡皮巴拉/, /栓q/, /我勒个豆/,
         /我勒个去/, /逆天/, /典中典/, /依托答辩/, /小卡拉米/, /老六/, /大冤种/, /嘴替/, /电子榨菜/,
         /吃瓜/, /黑料/, /爆料/, /白嫖/, /自取/, /看简介/, /见简介/, /置顶评论/, /评论区见/,
@@ -126,8 +136,8 @@
         /玄学/, /改命/, /排毒/, /宿便/, /祛湿/, /宫寒/, /肾虚/, /壮阳/, /偏方/,
         /秘方/, /祖传秘方/, /神药/, /三天见效/, /七天见效/, /暴瘦/, /月瘦/, /躺瘦/, /减肥药/,
         /代餐/, /酵素/, /左旋肉碱/, /抽脂/, /丰胸/, /隆胸/, /长高秘诀/, /近视恢复/, /视力恢复/,
-        /傻逼/, /煞笔/, /傻b/, /cnm/, /nmsl/, /草泥马/, /卧槽/, /尼玛/, /特么/,
-        /tmd/, /死妈/, /杂鱼/, /狗叫/, /滚蛋/,
+        /傻逼/, /煞笔/, /傻b/, ASCII_WORD('cnm'), ASCII_WORD('nmsl'), /草泥马/, /卧槽/, /尼玛/, /特么/,
+        ASCII_WORD('tmd'), /死妈/, /杂鱼/, /狗叫/, /滚蛋/,
 
         // ===== v3.9 扩充：每日大赛 / 不录挑战 / 压抑 TV 等擦边系列 =====
         /每日大赛/, /每日秒懂/, /秒懂大赛/, /不要秒懂/, /荒片/, /不录挑战/, /不录tv/, /压抑tv/, /压抑不录/,
@@ -135,10 +145,10 @@
 
         // ===== v3.9 扩充：成人 / 福利暗语 =====
         /小黄片/, /黄片/, /毛片/, /三级片/, /a片/, /女优/, /无码/, /无修/, /无删/,
-        /未删减/, /里番/, /限制级/, /床戏/, /吻戏/, /激情戏/, /galgame/, /18\+/, /r18/,
+        /未删减/, /里番/, /限制级/, /床戏/, /吻戏/, /激情戏/, /galgame/, /18\+/, ASCII_WORD('r18'),
         /18禁/, /成人视频/, /成人网站/, /色情/, /裸体/, /半裸/, /全裸/, /裸聊/, /裸舞/,
         /脱衣舞/, /艳舞/, /约炮/, /一夜情/, /包养/, /援交/, /外围女/, /楼凤/, /招嫖/,
-        /卖淫/, /嫖娼/, /porn/, /pornhub/, /xvideos/, /hentai/, /nsfw/, /电报群/, /bdsm/,
+        /卖淫/, /嫖娼/, ASCII_WORD('porn'), /pornhub/, /xvideos/, /hentai/, ASCII_WORD('nsfw'), /电报群/, ASCII_WORD('bdsm'),
         /fetish/, /ai换脸/, /一键脱衣/, /ai脱衣/, /deepfake/,
 
         // ===== v3.9 扩充：身材 / 穿着 / 姿势补充 =====
@@ -250,6 +260,22 @@
         return false;
     }
 
+    // v3.12：B站一部分 A/B 版本卡片的外层格子没有 col_3 / col_xs_1_5 / col_md_2 / col_xl_1_7 这些类，
+    // 以前 closest 找不到就退到 .bili-video-card__wrap，只把格子里的内容藏掉、格子本身还占着位置，
+    // 页面就变成「只剩几张卡片、大片空白」。这里优先找真正占位的格子：
+    // 已知格子类 → 直接挂网格容器（.video-list）的子元素 → __wrap 兜底。
+    function findCardContainer(card) {
+        const byClass = card.closest('.col_3, .col_xs_1_5, .col_md_2, .col_xl_1_7, .video-list-item');
+        if (byClass) return byClass;
+        const list = card.closest('.video-list');
+        if (list) {
+            let node = card;
+            while (node.parentElement && node.parentElement !== list) node = node.parentElement;
+            if (node.parentElement === list) return node;
+        }
+        return card.closest('.bili-video-card__wrap') || card;
+    }
+
     function filterGarbage() {
         const currentKeyword = getSearchKeyword();
         console.log('%c[B站纯净版] 获取到的搜索词:', 'color: #00bcd4; font-weight: bold', currentKeyword || '(无)');
@@ -277,8 +303,7 @@
             const keywordCompact = currentKeyword.replace(/[^\p{L}\p{N}]+/gu, '');
             const authorNorm = authorName.replace(/\s+/g, '').replace(/[-_.·]+$/g, '').toLowerCase();
 
-            let colContainer = card.closest('.col_3, .col_xs_1_5, .col_md_2, .col_xl_1_7, .video-list-item, .bili-video-card__wrap');
-            if (!colContainer) colContainer = card;
+            let colContainer = findCardContainer(card);
 
             colContainer.style.display = '';
             card.style.display = '';
@@ -337,7 +362,7 @@
         if (AUTO_RELIEVE_WHITE_SCREEN && visibleCount === 0 && alwaysBlockedCount === 0 && videoCards.length > 0) {
             console.warn('[B站纯净版] ⚠️ 所有结果均被屏蔽，已自动放宽匹配规则，避免白屏');
             videoCards.forEach(card => {
-                const container = card.closest('.col_3, .col_xs_1_5, .col_md_2, .col_xl_1_7, .video-list-item, .bili-video-card__wrap') || card;
+                const container = findCardContainer(card);
                 container.style.display = '';
             });
         }
